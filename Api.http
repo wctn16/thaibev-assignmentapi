@@ -1,0 +1,28 @@
+@baseUrl = http://localhost:5043
+
+### สร้างโพสต์ใหม่
+POST {{baseUrl}}/api/posts
+Content-Type: application/json
+
+{
+  "username": "Change can",
+  "imageUrl": "https://images.unsplash.com/photo-1472437774355-71ab6752b434"
+}
+
+###
+
+### ดึงโพสต์ id=1 พร้อม comments
+GET {{baseUrl}}/api/posts/1
+
+###
+
+### เพิ่ม comment ใต้โพสต์ id=1
+POST {{baseUrl}}/api/posts/1/comments
+Content-Type: application/json
+
+{
+  "username": "Blend 285",
+  "content": "have a good day"
+}
+
+###

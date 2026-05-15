@@ -7,16 +7,27 @@ public class AppDbContext : DbContext
 {
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 
-    public DbSet<User> Users => Set<User>();
+    public DbSet<Post> Posts => Set<Post>();
+    public DbSet<Comment> Comments => Set<Comment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<User>(entity =>
+        modelBuilder.Entity<Post>(entity =>
         {
-            entity.HasKey(u => u.Id);
-            entity.HasIndex(u => u.Username).IsUnique();
-            entity.Property(u => u.Username).IsRequired().HasMaxLength(100);
-            entity.Property(u => u.PasswordHash).IsRequired().HasMaxLength(255);
+            entity.HasKey(p => p.Id);
+            entity.Property(p => p.Username).IsRequired().HasMaxLength(100);
+            entity.Property(p => p.ImageUrl).HasMaxLength(500);
+        });
+
+        modelBuilder.Entity<Comment>(entity =>
+        {
+            entity.HasKey(c => c.Id);
+            entity.Property(c => c.Username).IsRequired().HasMaxLength(100);
+            entity.Property(c => c.Content).IsRequired().HasMaxLength(1000);
+            entity.HasOne(c => c.Post)
+                  .WithMany(p => p.Comments)
+                  .HasForeignKey(c => c.PostId)
+                  .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }
