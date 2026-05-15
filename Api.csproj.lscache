@@ -58,6 +58,8 @@ Data/AppDbContext.cs
 Migrations/
  20260515095233_AddPostsAndComments.cs
  20260515095233_AddPostsAndComments.Designer.cs
+ 20260515112638_RenameContentToTextComment.cs
+ 20260515112638_RenameContentToTextComment.Designer.cs
  AppDbContextModelSnapshot.cs
 Models/
  Comment.cs

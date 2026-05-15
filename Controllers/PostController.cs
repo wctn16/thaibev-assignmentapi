@@ -1,10 +1,10 @@
 using AuthApi.Data;
-using AuthApi.Models;
+using PostApi.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
-namespace AuthApi.Controllers;
+namespace PostApi.Controllers;
 
 [ApiController]
 [Route("api/posts")]
@@ -20,25 +20,36 @@ public class PostController : ControllerBase
     [HttpGet("GetContentData")]
     public async Task<IActionResult> GetContentData()
     {
-        var posts = await _db.Posts
-            .Include(p => p.Comments)
-            .ToListAsync();
-        return Ok(posts);
+        try
+        {
+            var data = await _db.Posts
+                .Include(p => p.Comments)
+                .Select(p => new
+                {
+                    p.Id,
+                    p.Username,
+                    p.ImageUrl,
+                    p.CreatedAt,
+                    Comments = p.Comments.Select(c => new
+                    {
+                        c.Id,
+                        c.Username,
+                        c.TextComment,
+                        c.CreatedAt
+                    })
+                })
+                .ToListAsync();
+            return Ok(data);
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = "เกิดข้อผิดพลาดในการดึงข้อมูล", error = ex.Message });
+        }
     }
 
-    [HttpGet("{id}")]
-    public async Task<IActionResult> GetPost(int id)
-    {
-        var post = await _db.Posts
-            .Include(p => p.Comments)
-            .FirstOrDefaultAsync(p => p.Id == id);
-
-        if (post == null) return NotFound();
-        return Ok(post);
-    }
     [AllowAnonymous]
     [HttpPost("CreatePost")]
-    public async Task<IActionResult> CreatePost([FromBody] CreatePostRequest req)
+    public async Task<IActionResult> CreatePost([FromBody] Post req)
     {
         if (string.IsNullOrWhiteSpace(req.Username) || string.IsNullOrWhiteSpace(req.ImageUrl))
             return BadRequest(new { message = "กรุณากรอกข้อมูลให้ครบถ้วน" });
@@ -49,32 +60,39 @@ public class PostController : ControllerBase
             ImageUrl = req.ImageUrl
         };
 
-        _db.Posts.Update(post);
+        _db.Posts.Add(post);
         await _db.SaveChangesAsync();
         return Ok(post);
     }
 
-    [HttpPost("{id}/comments")]
-    public async Task<IActionResult> AddComment(int id, [FromBody] AddCommentRequest req)
+    [HttpPost("AddComment")]
+    public async Task<IActionResult> AddComment([FromBody] Comment req)
     {
-        if (string.IsNullOrWhiteSpace(req.Username) || string.IsNullOrWhiteSpace(req.Content))
-            return BadRequest(new { message = "กรุณากรอกข้อมูลให้ครบถ้วน" });
-
-        var post = await _db.Posts.FindAsync(id);
-        if (post == null) return NotFound();
-
-        var comment = new Comment
+        try
         {
-            PostId = id,
-            Username = req.Username,
-            Content = req.Content
-        };
-
-        _db.Comments.Add(comment);
-        await _db.SaveChangesAsync();
-        return Ok(comment);
+            if (string.IsNullOrEmpty(req.Username) || string.IsNullOrEmpty(req.TextComment))
+                return BadRequest(new { message = "กรุณากรอกข้อมูลให้ครบถ้วน" });
+            var postData = await _db.Posts.FindAsync(req.PostId);
+            if (postData == null)
+            {
+                return NotFound(new { message = "ไม่พบโพสต์ที่ระบุ" });
+            }
+            else
+            {
+                var comment = new Comment
+                {
+                    PostId = req.PostId,
+                    Username = req.Username,
+                    TextComment = req.TextComment
+                };
+                _db.Comments.Add(comment);
+                await _db.SaveChangesAsync();
+                return Ok(comment);
+            }
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = "เกิดข้อผิดพลาดในการเพิ่มคอมเมนต์", error = ex.Message });
+        }
     }
 }
-
-public record AddCommentRequest(string Username, string Content);
-public record CreatePostRequest(int Id, string Username, string ImageUrl, DateTime CreatedAt);

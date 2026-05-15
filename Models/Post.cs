@@ -1,4 +1,4 @@
-namespace AuthApi.Models;
+namespace PostApi.Models;
 
 public class Post
 {

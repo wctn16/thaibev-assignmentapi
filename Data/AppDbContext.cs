@@ -1,4 +1,4 @@
-using AuthApi.Models;
+using PostApi.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace AuthApi.Data;
@@ -23,8 +23,8 @@ public class AppDbContext : DbContext
         {
             entity.HasKey(c => c.Id);
             entity.Property(c => c.Username).IsRequired().HasMaxLength(100);
-            entity.Property(c => c.Content).IsRequired().HasMaxLength(1000);
-            entity.HasOne(c => c.Post)
+            entity.Property(c => c.TextComment).IsRequired().HasMaxLength(1000);
+            entity.HasOne<Post>()
                   .WithMany(p => p.Comments)
                   .HasForeignKey(c => c.PostId)
                   .OnDelete(DeleteBehavior.Cascade);
